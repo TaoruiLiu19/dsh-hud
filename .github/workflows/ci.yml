@@ -1,0 +1,31 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify the committed bundle and run the tests
+        run: npm run check
+      - name: Verify the published tarball carries the hud-v1 contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm pack --silent
+          node -e "const p=require('./package.json');const f=require('node:fs').readdirSync('.').find(n=>n.endsWith('.tgz'));if(!f)process.exit(1);console.log('packed',p.name,p.version,f)"
+          tar -tzf ./*.tgz > entries.txt
+          grep -qx 'package/contracts/hud-v1.schema.json' entries.txt
+          grep -qx 'package/contracts/tool-aliases-v6.json' entries.txt
+          grep -q '^package/contracts/fixtures/hud-normal.json$' entries.txt

@@ -1,0 +1,6 @@
+node_modules/
+*.tgz
+coverage/
+.test-state/
+.smoke-state/
+.env*
